@@ -1,0 +1,186 @@
+# .spectre_rc
+# SPECTRE_RC_VERSION=21
+# SpecTerm Lightning-Fast Custom Initialization (zero subshell forks, zero cursor flicker)
+
+# Source user bashrc if present (skip slow /etc/bash.bashrc git-prompt loops)
+if [ -f ~/.bashrc ]; then
+    . ~/.bashrc
+fi
+
+# Full UTF-8 locale & Python UTF-8 mode (prevents cp1252 crashes on Windows)
+export LANG=C.UTF-8
+export LC_ALL=C.UTF-8
+export PYTHONUTF8=1
+export PYTHONIOENCODING=utf-8
+
+# Persistent cross-tab Bash history (flushed live via builtin `history -a`)
+export HISTSIZE=50000
+export HISTFILESIZE=100000
+export HISTCONTROL=ignoreboth:erasedups
+shopt -s histappend
+shopt -s checkwinsize
+
+# Custom SpecTerm Prompt — "Stealth Fighter" Delta Prompt
+# Elevation is pre-computed in <0.01ms by Rust (SPECTRE_IS_ADMIN=1|0).
+if [ "${SPECTRE_IS_ADMIN:-0}" = "1" ]; then
+    PROMPT_USER="ROOT"
+    MAIN_COLOR="\e[38;2;193;19;18m" # #C11312
+    PIPE_COLOR="\e[38;2;160;15;15m"
+else
+    PROMPT_USER="User"
+    MAIN_COLOR="\e[38;2;91;133;170m" # #5B85AA (Premium Slate Blue)
+    PIPE_COLOR="\e[38;2;71;106;138m" # #476A8A (Deep Steel Blue)
+fi
+PROMPT_HOST="${SPECTRE_PROMPT_HOST:-VECNA}"
+
+_SPECTRE_PROMPT_SEEN=0
+_SPECTRE_LAST_HISTCMD=0
+
+# Build the top stealth-fighter header string (pure bash, zero subshell forks)
+_spectre_format_header() {
+    local _cols="${COLUMNS:-80}"
+    local _w="$PWD"
+    if [ "$_w" = "$HOME" ]; then
+        _w="~"
+    elif [[ "$_w" == "$HOME"/* ]]; then
+        _w="~/${_w#"$HOME"/}"
+    fi
+
+    local _full_overhead=$(( 19 + ${#PROMPT_USER} + ${#PROMPT_HOST} ))
+    if (( _cols < 44 )); then
+        local _leaf="${_w##*/}"
+        [ -z "$_leaf" ] && _leaf="$_w"
+        local _max_leaf=$(( _cols - 15 ))
+        (( _max_leaf < 6 )) && _max_leaf=6
+        if (( ${#_leaf} > _max_leaf )); then
+            _leaf="${_leaf:0:$((_max_leaf - 1))}…"
+        fi
+        _SPECTRE_HDR="\e[?25l${PIPE_COLOR}┏━◤${MAIN_COLOR}SPECTRE${PIPE_COLOR}─(\e[1;37m${_leaf}${PIPE_COLOR})\e[0m\n"
+    else
+        local _avail=$(( _cols - _full_overhead ))
+        if (( ${#_w} > _avail )); then
+            local _leaf="${_w##*/}"
+            if [[ "$_w" == "~/"* ]] && (( ${#_leaf} + 4 <= _avail )); then
+                _w="~/…/${_leaf}"
+            elif (( ${#_leaf} + 2 <= _avail )); then
+                _w="…/${_leaf}"
+            elif (( _avail > 4 )); then
+                _w="…${_w:$(( ${#_w} - _avail + 1 ))}"
+            fi
+        fi
+        _SPECTRE_HDR="\e[?25l${PIPE_COLOR}┏━◤${MAIN_COLOR}SPECTRE${PIPE_COLOR}◀─⟨${MAIN_COLOR}${PROMPT_USER}Ⓢ${PROMPT_HOST}${PIPE_COLOR}⟩─(\e[1;37m${_w}${PIPE_COLOR})\e[0m\n"
+    fi
+}
+
+_spectre_print_header() {
+    _spectre_format_header
+    printf "%b" "$_SPECTRE_HDR"
+}
+
+# Single atomic pure-Bash emit for OSC 133 + OSC 9;9/7 live CWD + OSC 0 title + header.
+# Zero subshell forks and skips disk history writes on empty Enter presses.
+set_spectre_title() {
+    local _last_rc=$?
+    local _done_osc=""
+    if (( _SPECTRE_PROMPT_SEEN )); then
+        _done_osc="\033]133;D;${_last_rc}\007"
+        if (( HISTCMD != _SPECTRE_LAST_HISTCMD )); then
+            _SPECTRE_LAST_HISTCMD=$HISTCMD
+            history -a 2>/dev/null
+        fi
+    else
+        _SPECTRE_PROMPT_SEEN=1
+        _SPECTRE_LAST_HISTCMD=$HISTCMD
+    fi
+
+    local _wp="$PWD"
+    if [[ "$_wp" =~ ^/([a-zA-Z])(/.*)?$ ]]; then
+        local _drv="${BASH_REMATCH[1]^^}"
+        _wp="${_drv}:${BASH_REMATCH[2]:-/}"
+    fi
+
+    _spectre_format_header
+    printf "%b\033]9;9;%s\007\033]7;file://localhost/%s\007\033]0;%sⓈ%s: %s\007\033]133;A\007%b" \
+        "$_done_osc" "$_wp" "$_wp" "$PROMPT_USER" "$PROMPT_HOST" "$_wp" "$_SPECTRE_HDR"
+}
+
+PROMPT_COMMAND=set_spectre_title
+# Mark exact command execution start (OSC 133;C) natively with zero forks
+PS0=$'\033]133;C\007'
+
+# ── Authentic Linux / Kali GNU ls Layout & Colors (zero-fork inline dircolors) ──
+export LS_COLORS='rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:mi=00:su=37;41:sg=30;43:ca=30;41:tw=30;42:ow=01;34:st=37;44:ex=01;32:*.tar=01;31:*.tgz=01;31:*.arc=01;31:*.arj=01;31:*.taz=01;31:*.lha=01;31:*.lz4=01;31:*.lzh=01;31:*.lzma=01;31:*.tlz=01;31:*.txz=01;31:*.tzo=01;31:*.t7z=01;31:*.zip=01;31:*.z=01;31:*.dz=01;31:*.gz=01;31:*.lrz=01;31:*.lz=01;31:*.lzo=01;31:*.xz=01;31:*.zst=01;31:*.tzst=01;31:*.bz2=01;31:*.bz=01;31:*.tbz=01;31:*.tbz2=01;31:*.tz=01;31:*.deb=01;31:*.rpm=01;31:*.jar=01;31:*.war=01;31:*.ear=01;31:*.sar=01;31:*.rar=01;31:*.alz=01;31:*.ace=01;31:*.zoo=01;31:*.cpio=01;31:*.7z=01;31:*.rz=01;31:*.cab=01;31:*.wim=01;31:*.swm=01;31:*.dwm=01;31:*.esd=01;31:*.jpg=01;35:*.jpeg=01;35:*.mjpg=01;35:*.mjpeg=01;35:*.gif=01;35:*.bmp=01;35:*.pbm=01;35:*.pgm=01;35:*.ppm=01;35:*.tga=01;35:*.xbm=01;35:*.xpm=01;35:*.tif=01;35:*.tiff=01;35:*.png=01;35:*.svg=01;35:*.svgz=01;35:*.mng=01;35:*.pcx=01;35:*.mov=01;35:*.mpg=01;35:*.mpeg=01;35:*.m2v=01;35:*.mkv=01;35:*.webm=01;35:*.webp=01;35:*.ogm=01;35:*.mp4=01;35:*.m4v=01;35:*.mp4v=01;35:*.vob=01;35:*.qt=01;35:*.nuv=01;35:*.wmv=01;35:*.asf=01;35:*.rm=01;35:*.rmvb=01;35:*.flc=01;35:*.avi=01;35:*.fli=01;35:*.flv=01;35:*.gl=01;35:*.dl=01;35:*.xcf=01;35:*.xwd=01;35:*.yuv=01;35:*.cgm=01;35:*.emf=01;35:*.ogv=01;35:*.ogx=01;35:*.aac=00;36:*.au=00;36:*.flac=00;36:*.m4a=00;36:*.mid=00;36:*.midi=00;36:*.mka=00;36:*.mp3=00;36:*.mpc=00;36:*.ogg=00;36:*.ra=00;36:*.wav=00;36:*.oga=00;36:*.opus=00;36:*.spx=00;36:*.xspf=00;36:'
+
+# Authentic Linux / Kali GNU ls globally (64 KB block-buffered via cat for instant System32):
+# - Piping through `cat` switches GNU coreutils from line-buffered TTY writes to 64 KB
+#   block writes so C:\Windows\System32 (4,599 files) finishes in ~0.6s with near-zero CPU,
+#   while still flushing small directories immediately with zero visual jank.
+# - `-C` before `"$@"` preserves multi-column layout by default while letting `-l`/`-1`/`ll`
+#   override it naturally; `--hide=...` hides Windows NTFS metadata unless `-a`/`-A` is passed.
+# - When piped (`ls | grep ...`), bypasses directly to raw `command ls` with zero overhead.
+unalias ls ll la l dir 2>/dev/null
+ls() {
+    if [ -t 1 ]; then
+        local _ls_multi=1 _a
+        for _a in "$@"; do
+            case "$_a" in
+                --) break ;;
+                --format=*) _ls_multi=0; break ;;
+                --*) ;;
+                -*[l1xmgno]*) _ls_multi=0; break ;;
+            esac
+        done
+        if (( _ls_multi )); then
+            printf '\033]1337;LsStart\007'
+        fi
+        command ls -C --color=always -w "${COLUMNS:-80}" -N -T 0 \
+            --hide="NTUSER.DAT*" --hide="ntuser.dat*" --hide="ntuser.ini" \
+            --hide="desktop.ini" --hide="Thumbs.db" --hide="DumpStack.log*" \
+            --hide="pagefile.sys" --hide="hiberfil.sys" --hide="swapfile.sys" \
+            --hide="\$RECYCLE.BIN" --hide="\$Recycle.Bin" --hide="System Volume Information" \
+            "$@" | command cat
+        local _rc="${PIPESTATUS[0]}"
+        if (( _ls_multi )); then
+            printf '\033]1337;LsEnd\007'
+        fi
+        return "$_rc"
+    else
+        command ls --color=auto -N -T 0 "$@"
+    fi
+}
+ll() { ls -alF "$@"; }
+la() { ls -A "$@"; }
+l() { ls -CF "$@"; }
+dir() { ls "$@"; }
+
+# Clear command that wipes viewport natively and clears scrollback completely
+alias clear='command clear; printf "\033]1337;Clear\007\033]0;__CLEAR_TERMINAL__\007"'
+alias cls='clear'
+
+# Smooth Linux-grade Readline Tab completion, bracketed paste & word navigation
+bind 'set completion-ignore-case on' 2>/dev/null
+bind 'set show-all-if-ambiguous on' 2>/dev/null
+bind 'set colored-stats on' 2>/dev/null
+bind 'set mark-symlinked-directories on' 2>/dev/null
+bind 'set enable-bracketed-paste on' 2>/dev/null
+bind 'set bell-style none' 2>/dev/null
+bind '"\e[1;5C": forward-word' 2>/dev/null
+bind '"\e[1;5D": backward-word' 2>/dev/null
+bind '"\C-h": backward-kill-word' 2>/dev/null
+# Bind 1-byte Ctrl+^ (0x1E) to silent no-op so SpecTerm's post-resize wake absorbs MSYS2 SIGWINCH cleanly
+bind '"\C-^": ""' 2>/dev/null
+
+# Helper function to clear screen and scrollback, redraw header, and let readline redraw PS1 + current input
+spectre_clear_screen() {
+    command clear
+    printf "\033]1337;Clear\007\033]0;__CLEAR_TERMINAL__\007"
+    _spectre_print_header
+}
+bind -x '"\C-l": spectre_clear_screen'
+
+# Single-line 100% pure 1-byte ASCII PS1 so GNU Readline 8.3 NEVER triggers its
+# UTF-8 multibyte + `\[...\]` redraw bug (`\r` + full prompt reprint on every keystroke).
+# SpecTerm's PTY reader translates `\033]133;S\007--` (2 ASCII cols) into the exact
+# original heavy box-drawing spine `┗━` (2 display cols) in-flight, and `\e[?25h`
+# reveals the cursor only after the full header + prompt finish painting (zero flicker!).
+PS1="\[${PIPE_COLOR}\033]133;S\007\]--\[${MAIN_COLOR}\]\$\[\e[0m\033]133;B\007\e[?25h\] "

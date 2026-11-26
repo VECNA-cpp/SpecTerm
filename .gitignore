@@ -1,0 +1,25 @@
+# Rust build artifacts (~1 GB)
+native/target/
+**/*.rs.bk
+
+# Compiled binaries & release bundles (published via GitHub Releases, not Git history)
+release/
+specterm.exe
+spectre-term.exe
+*.exe
+!conpty/OpenConsole.exe
+*.msi
+*.zip
+
+# Bundled third-party Git for Windows runtime (~392 MB; downloaded separately for packaging)
+git-bash/
+
+# Local configs, backups & OS clutter
+config.json
+portable.mode
+*.bak
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
