@@ -4,7 +4,7 @@
 
 # SpecTerm
 
-**A pure native Rust GPU terminal for Windows — zero Electron, zero WebView2, built for speed and polish.**
+**A super lightweight, blazing-fast Linux-style Bash terminal for Windows — written in pure native Rust with zero Electron or WebView2.**
 
 [![Release](https://img.shields.io/github/v/release/VECNA-cpp/SpecTerm?style=for-the-badge&color=5B85AA&labelColor=181A1E)](https://github.com/VECNA-cpp/SpecTerm/releases/latest)
 [![Rust](https://img.shields.io/badge/Rust-Native%20Win32-E06C75?style=for-the-badge&logo=rust&logoColor=white&labelColor=181A1E)](native/)
@@ -26,9 +26,9 @@
 
 ## Why SpecTerm?
 
-Most modern terminals on Windows force a trade-off: either heavy Chromium/Electron wrappers burning hundreds of megabytes of RAM, or bare-bones consoles with clunky resizing and zero visual polish.
+Built to bring the **fast, clean Linux Bash terminal experience straight to Windows**—without heavy Electron/WebView2 wrappers burning hundreds of megabytes of RAM, and without fighting clunky default Windows consoles.
 
-**SpecTerm** is written from the ground up in **pure native Rust** on top of **Direct3D 11, DirectComposition, Direct2D, DirectWrite 5**, `alacritty_terminal`, and Microsoft's modern **OpenConsole ConPTY**—delivering smoky translucent glass, embedded fonts, custom stealth-fighter headers, and 60 FPS GPU motion in **~38 MB of RAM**.
+**SpecTerm** ships ready to run with a bundled **Bash engine** (authentic Linux/GNU `ls`, instant zero-fork prompt, persistent Bash history, plus optional PowerShell, CMD, and WSL tabs) powered by **pure native Rust, Direct3D 11, DirectComposition, Direct2D, DirectWrite 5**, `alacritty_terminal`, and Microsoft's modern **OpenConsole ConPTY**—staying super lightweight (**~6 MB binary**, **~38 MB RAM**) with 60 FPS smoky glass and GPU polish.
 
 ---
 
