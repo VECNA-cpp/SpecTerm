@@ -189,3 +189,4 @@ This outputs `release/SpecTerm-Portable/`, `release/SpecTerm-Portable.zip`, and 
 ## License
 
 Released under the [MIT License](LICENSE).
+
